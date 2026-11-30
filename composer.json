@@ -2,7 +2,7 @@
     "name": "run_as_root/business-metrics-report",
     "description": "Business metrics monitoring with Slack and email notifications for revenue and order tracking",
     "type": "magento2-module",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "license": "MIT",
     "minimum-stability": "dev",
     "prefer-stable": true,

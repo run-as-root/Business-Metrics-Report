@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1 - 2026-11-30
+
+### Changed
+
+- The admin configuration tab and the email footer now use the company name `run_as_root GmbH`
+- README shows real report screenshots
+
 ## 1.0.0 - 2026-09-15
 
 Initial release.
