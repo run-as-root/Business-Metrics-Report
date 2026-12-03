@@ -15,14 +15,14 @@ jobs:
       matrix: ${{ steps.supported-version.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
-      - uses: graycoreio/github-actions-magento2/supported-version@v8.11.0 # x-release-please-version
+      - uses: graycoreio/github-actions-magento2/supported-version@v8.12.1 # x-release-please-version
         id: supported-version
         with:
           kind: currently-supported
 
   check-extension:
     needs: compute_matrix
-    uses: graycoreio/github-actions-magento2/.github/workflows/check-extension.yaml@v8.11.0 # x-release-please-version
+    uses: graycoreio/github-actions-magento2/.github/workflows/check-extension.yaml@v8.12.1 # x-release-please-version
     with:
       matrix: ${{ needs.compute_matrix.outputs.matrix }}
 
@@ -31,7 +31,7 @@ jobs:
     outputs:
       matrix: ${{ steps.supported-version.outputs.matrix }}
     steps:
-      - uses: graycoreio/github-actions-magento2/supported-version@v8.11.0 # x-release-please-version
+      - uses: graycoreio/github-actions-magento2/supported-version@v8.12.1 # x-release-please-version
         id: supported-version
         with:
           kind: latest
@@ -52,7 +52,7 @@ jobs:
           tools: composer:v${{ matrix.composer }}
           coverage: none
 
-      - uses: graycoreio/github-actions-magento2/cache-magento@v8.11.0 # x-release-please-version
+      - uses: graycoreio/github-actions-magento2/cache-magento@v8.12.1 # x-release-please-version
 
       - run: composer install
 
