@@ -1,5 +1,15 @@
 # Business Metrics Report
 
+<p>
+  <picture>
+    <source media="(prefers-reduced-motion: no-preference)" srcset="docs/images/business-metrics-hero.svg">
+    <img src="docs/images/business-metrics-hero.png" alt="A run_as_root sales report with revenue and order trends in a yellow envelope" width="1280">
+  </picture>
+</p>
+
+[![Check Extension](https://github.com/run-as-root/Business-Metrics-Report/actions/workflows/ci.yml/badge.svg)](https://github.com/run-as-root/Business-Metrics-Report/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Automated daily and weekly business metric reports (revenue, order count) delivered to Slack and email, with week/month/year-over-year comparisons.
 
 ## 🚀 Features
@@ -294,12 +304,24 @@ We welcome contributions! Here's how you can help:
 
 ### Running Checks
 
+Run the static checks from the extension directory.
+
 ```bash
-vendor/bin/phpcs --standard=phpcs-ruleset.xml .
+composer install
+vendor/bin/phpcs --extensions=php
 vendor/bin/phpstan analyse
-vendor/bin/phpmd . text phpmd-ruleset.xml
-vendor/bin/phpunit Test/Unit
+vendor/bin/phpmd analyze . --format text --ruleset phpmd-ruleset.xml
 ```
+
+The unit tests need Magento’s bootstrap to generate factories. Run them from the Magento root after installing the module via Composer.
+
+```bash
+vendor/bin/phpunit --no-configuration --do-not-cache-result \
+  --bootstrap dev/tests/unit/framework/bootstrap.php \
+  vendor/run_as_root/business-metrics-report/Test/Unit
+```
+
+[Check Extension](.github/workflows/ci.yml) uses [Graycore](https://github.com/graycoreio/github-actions-magento2) to compile the module and run the unit and integration suites on supported Magento versions. The [integration test](Test/Integration/Service/CollectMetricsServiceTest.php) checks order selection and comparison totals against a Magento test database without sending notifications.
 
 ### Pull Request Process
 
