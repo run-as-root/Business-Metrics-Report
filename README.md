@@ -80,6 +80,8 @@ Navigate to **Stores → Configuration → Run as Root → Business Metrics Repo
 
 | Field | Path | Default | Notes |
 |---|---|---|---|
+| Report Scope | `general/report_scope` | `all` | All stores, a website such as `website:base`, or a store view such as `store:default` |
+| Order States | `general/order_states` | `processing` | Select one or more current order states |
 | Enable Daily/Weekly Report | `general/daily_enabled`, `general/weekly_enabled` | enabled | |
 | Daily/Weekly Cron Schedule | `general/daily_cron_schedule`, `general/weekly_cron_schedule` | `0 5 * * *`, `1 5 * * 1` | |
 | Fluctuation Decline Threshold (%) | `general/fluctuation_decline_threshold` | `-15` | Shared by the dispatcher-level gate and the Slack summary banner (see below) |
@@ -88,6 +90,17 @@ Navigate to **Stores → Configuration → Run as Root → Business Metrics Repo
 | Bot Token / Channel ID | `slack/bot_token`, `slack/channel_id` | - | Bot token needs the `chat:write` scope |
 | Enable Email Notifications | `email/enabled` | disabled | |
 | Recipients | `email/recipients` | - | Comma-separated |
+
+### Preview a report
+
+Run the preview from your Magento root. The date selects the day to report, or any day in the Monday–Sunday week for a weekly preview.
+
+```bash
+bin/magento metrics:preview --date=2026-03-30 --store=default
+bin/magento metrics:preview --date=2026-03-30 --period=weekly --website=base
+```
+
+Omit both scope options to use the configured selection. JSON output includes local time windows with UTC offsets, the fluctuation decision, email cards and Slack blocks. Previewing never calls the delivery channels.
 
 ### Cron Configuration
 
@@ -106,23 +119,23 @@ Every report carries **four date ranges**: the current period plus three histori
 
 | Report | Current | Week ago | Month ago | Year ago |
 |--------|---------|----------|-----------|----------|
-| Daily | Yesterday | Same day -7 days | Same day -1 month | Same day -1 year |
+| Daily | Yesterday | Same day -7 days | Same day -28 days | Same day -1 year |
 | Weekly | Prev Mon-Sun | Week before last | Same week -4 weeks | Same week -52 weeks |
 
-All dates use the **store timezone** (`Magento\Framework\Stdlib\DateTime\TimezoneInterface`).
+The selected scope determines the time zone. **All stores** uses Magento’s default time zone. Each range starts and ends on local calendar boundaries, including days with 23 or 25 hours. The collectors query the corresponding UTC timestamps.
 
 ### Metrics
 
-Two collectors run per report, in sort-order:
-
 | Metric | Code | Description |
-|--------|------|--------------|
-| Revenue | `revenue` | Sum of order grand totals for `processing` orders with a non-zero total |
-| Order Count | `order_count` | Number of `processing` orders with a non-zero total |
+|--------|------|-------------|
+| Revenue | `revenue` | Sum of positive `base_grand_total` values per base currency |
+| Order Count | `order_count` | Number of orders in the same scope, currency and states |
 
-Only orders with status `processing` and a non-zero grand total are included - both collectors share the same query filter chain. Additional exclusions (e.g. customer groups) can be added by registering a `MetricQueryFilterInterface` implementation - see [Add a Metric Collector](#add-a-metric-collector).
+By default, both collectors include only orders currently in `processing`. When an order moves to `complete`, it drops out of historical comparisons unless you select both states. The order creation date determines its period.
 
-Metrics are aggregated across the **entire installation** - the built-in collectors do not filter by store or website. On a multi-store setup, reports show installation-wide totals, not per-store breakdowns.
+Each currency has its own revenue and order count. An order for EUR 100 and another for USD 50 produce two separate groups. A currency with no sales in the comparison period has no percentage increase. Sales falling to zero from a positive prior total count as a 100% decline.
+
+Custom order filters can implement `MetricQueryFilterInterface`. Collectors that need the selected stores and currency can implement `ScopedMetricCollectorInterface` and return a separate collector from `forScope()`. Existing unscoped collectors still run once per report.
 
 Percentage change is calculated as `((current - historical) / historical) * 100`. If historical data is zero, the change is shown as `null` (no data). If both are zero, change is `0%`.
 

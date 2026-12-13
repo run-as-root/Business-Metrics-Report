@@ -15,6 +15,18 @@
     <preference for="RunAsRoot\BusinessMetricsReport\Api\MetricsCollectionStrategyInterface"
                 type="RunAsRoot\BusinessMetricsReport\Service\MetricsCollectionStrategy"/>
 
+    <type name="RunAsRoot\BusinessMetricsReport\Service\DateRangeService">
+        <arguments>
+            <argument name="scopeResolver" xsi:type="object">RunAsRoot\BusinessMetricsReport\Service\ReportScopeResolver</argument>
+        </arguments>
+    </type>
+
+    <type name="RunAsRoot\BusinessMetricsReport\Model\Collector\Filter\OrderStatusQueryFilter">
+        <arguments>
+            <argument name="config" xsi:type="object">RunAsRoot\BusinessMetricsReport\System\Config\Config</argument>
+        </arguments>
+    </type>
+
     <type name="RunAsRoot\BusinessMetricsReport\Model\Collector\OrderQueryFilter">
         <arguments>
             <argument name="filters" xsi:type="array">
@@ -25,6 +37,8 @@
 
     <type name="RunAsRoot\BusinessMetricsReport\Service\CollectMetricsService">
         <arguments>
+            <argument name="scopeResolver" xsi:type="object">RunAsRoot\BusinessMetricsReport\Service\ReportScopeResolver</argument>
+            <argument name="currencyGroups" xsi:type="object">RunAsRoot\BusinessMetricsReport\Model\Collector\CurrencyGroups</argument>
             <argument name="collectors" xsi:type="array">
                 <item name="revenue" xsi:type="object">RunAsRoot\BusinessMetricsReport\Model\Collector\RevenueMetricCollector</item>
                 <item name="order_count" xsi:type="object">RunAsRoot\BusinessMetricsReport\Model\Collector\OrderCountMetricCollector</item>
@@ -55,6 +69,27 @@
             <argument name="formatters" xsi:type="array">
                 <item name="daily" xsi:type="object">RunAsRoot\BusinessMetricsReport\Channel\Email\Formatter\DailyFormatter</item>
                 <item name="weekly" xsi:type="object">RunAsRoot\BusinessMetricsReport\Channel\Email\Formatter\WeeklyFormatter</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <type name="Magento\Framework\Console\CommandListInterface">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="business_metrics_preview" xsi:type="object">RunAsRoot\BusinessMetricsReport\Console\Command\PreviewCommand</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <type name="RunAsRoot\BusinessMetricsReport\Service\ReportPreview">
+        <arguments>
+            <argument name="emailFormatters" xsi:type="array">
+                <item name="daily" xsi:type="object">RunAsRoot\BusinessMetricsReport\Channel\Email\Formatter\DailyFormatter</item>
+                <item name="weekly" xsi:type="object">RunAsRoot\BusinessMetricsReport\Channel\Email\Formatter\WeeklyFormatter</item>
+            </argument>
+            <argument name="slackFormatters" xsi:type="array">
+                <item name="daily" xsi:type="object">RunAsRoot\BusinessMetricsReport\Channel\Slack\Formatter\DailyFormatter</item>
+                <item name="weekly" xsi:type="object">RunAsRoot\BusinessMetricsReport\Channel\Slack\Formatter\WeeklyFormatter</item>
             </argument>
         </arguments>
     </type>

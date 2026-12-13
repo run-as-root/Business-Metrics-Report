@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace RunAsRoot\BusinessMetricsReport\Channel\Slack\Formatter;
 
-use DateTimezone;
+use RunAsRoot\BusinessMetricsReport\Formatter\ReportTimezone;
 use RunAsRoot\BusinessMetricsReport\Api\Data\MetricWithComparisonsInterface;
 use RunAsRoot\BusinessMetricsReport\Channel\Slack\Formatter\Text\ComparisonBlockBuilder;
 use RunAsRoot\BusinessMetricsReport\Channel\Slack\Formatter\Text\SummaryTextFormatter;
@@ -14,6 +14,8 @@ use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 
 class DailyFormatter implements SlackReportFormatterInterface
 {
+    use ReportTimezone;
+
     public function __construct(
         private readonly ComparisonBlockBuilder $comparisonBlockBuilder,
         private readonly SummaryTextFormatter $summaryTextFormatter,
@@ -45,7 +47,7 @@ class DailyFormatter implements SlackReportFormatterInterface
                         "*Yesterday's Performance*\n_%s_",
                         $currentMetric
                             ->getStartDate()
-                            ->setTimezone(new DateTimezone($this->timezone->getConfigTimezone()))
+                            ->setTimezone($this->reportTimezone($currentMetric, $this->timezone))
                             ->format('l, F j, Y')
                     )
                 ]

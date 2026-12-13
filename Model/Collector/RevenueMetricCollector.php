@@ -8,14 +8,16 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use RunAsRoot\BusinessMetricsReport\Api\Data\MetricResultInterface;
 use RunAsRoot\BusinessMetricsReport\Api\Data\MetricResultInterfaceFactory;
-use RunAsRoot\BusinessMetricsReport\Api\MetricCollectorInterface;
+use RunAsRoot\BusinessMetricsReport\Api\ScopedMetricCollectorInterface;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Pricing\Helper\Data as PricingHelper;
 use Magento\Framework\Stdlib\DateTime;
 use Zend_Db_Expr;
 
-class RevenueMetricCollector implements MetricCollectorInterface
+class RevenueMetricCollector implements ScopedMetricCollectorInterface
 {
+    use OrderScope;
+
     public function __construct(
         private readonly ResourceConnection $resourceConnection,
         private readonly OrderQueryFilter $orderQueryFilter,
@@ -31,7 +33,7 @@ class RevenueMetricCollector implements MetricCollectorInterface
 
     public function getMetricLabel(): string
     {
-        return 'Revenue';
+        return $this->scopeLabel('Revenue');
     }
 
     public function getSortOrder(): int
@@ -49,6 +51,7 @@ class RevenueMetricCollector implements MetricCollectorInterface
             ->where('created_at >= ?', $startDate->format(DateTime::DATETIME_PHP_FORMAT))
             ->where('created_at <= ?', $endDate->format(DateTime::DATETIME_PHP_FORMAT));
 
+        $this->applyScope($select);
         $this->orderQueryFilter->apply($select, $this->getMetricCode());
 
         $revenue = (float) ($connection->fetchOne($select) ?: 0);
@@ -56,7 +59,10 @@ class RevenueMetricCollector implements MetricCollectorInterface
         return $this->metricResultFactory->create([
             'metricCode' => $this->getMetricCode(),
             'value' => $revenue,
-            'formattedValue' => (string) $this->pricingHelper->currency($revenue, true, false),
+            'formattedValue' => $this->currency === null
+                ? (string) $this->pricingHelper->currency($revenue, true, false)
+                : trim($this->currency . ' ' . number_format($revenue, 2)),
+            'reportTimezone' => $this->scope?->timezone,
             'startDate' => DateTimeImmutable::createFromInterface($startDate),
             'endDate' => DateTimeImmutable::createFromInterface($endDate),
         ]);

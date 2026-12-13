@@ -4,6 +4,8 @@
     <default>
         <run_as_root_business_metrics_report>
             <general>
+                <report_scope>all</report_scope>
+                <order_states>processing</order_states>
                 <daily_enabled>1</daily_enabled>
                 <daily_cron_schedule>0 5 * * *</daily_cron_schedule>
                 <weekly_enabled>1</weekly_enabled>

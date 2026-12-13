@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace RunAsRoot\BusinessMetricsReport\Channel\Email\Formatter;
 
-use DateTimezone;
+use RunAsRoot\BusinessMetricsReport\Formatter\ReportTimezone;
 use RunAsRoot\BusinessMetricsReport\Api\Data\MetricWithComparisonsInterface;
 use RunAsRoot\BusinessMetricsReport\Channel\Email\EmailFormattedReport;
 use RunAsRoot\BusinessMetricsReport\Api\Channel\Email\EmailFormattedReportInterface;
@@ -15,6 +15,8 @@ use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 
 class WeeklyFormatter implements EmailReportFormatterInterface
 {
+    use ReportTimezone;
+
     public function __construct(
         private readonly CalculateMetricsComparisonService $comparisonService,
         private readonly MetricCardDataBuilder $metricCardDataBuilder,
@@ -54,8 +56,9 @@ class WeeklyFormatter implements EmailReportFormatterInterface
 
         $current = $firstMetric->getCurrent();
 
-        $startDate = $current->getStartDate()->setTimezone(new DateTimezone($this->timezone->getConfigTimezone()));
-        $endDate = $current->getEndDate()->setTimezone(new DateTimezone($this->timezone->getConfigTimezone()));
+        $zone = $this->reportTimezone($current, $this->timezone);
+        $startDate = $current->getStartDate()->setTimezone($zone);
+        $endDate = $current->getEndDate()->setTimezone($zone);
 
         return $startDate->format('M j') . ' - ' . $endDate->format('M j, Y');
     }

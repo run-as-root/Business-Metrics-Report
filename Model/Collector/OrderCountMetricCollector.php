@@ -8,13 +8,15 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use RunAsRoot\BusinessMetricsReport\Api\Data\MetricResultInterface;
 use RunAsRoot\BusinessMetricsReport\Api\Data\MetricResultInterfaceFactory;
-use RunAsRoot\BusinessMetricsReport\Api\MetricCollectorInterface;
+use RunAsRoot\BusinessMetricsReport\Api\ScopedMetricCollectorInterface;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Stdlib\DateTime;
 use Zend_Db_Expr;
 
-class OrderCountMetricCollector implements MetricCollectorInterface
+class OrderCountMetricCollector implements ScopedMetricCollectorInterface
 {
+    use OrderScope;
+
     public function __construct(
         private readonly ResourceConnection $resourceConnection,
         private readonly OrderQueryFilter $orderQueryFilter,
@@ -29,7 +31,7 @@ class OrderCountMetricCollector implements MetricCollectorInterface
 
     public function getMetricLabel(): string
     {
-        return 'Order Count';
+        return $this->scopeLabel('Order Count');
     }
 
     public function getSortOrder(): int
@@ -47,6 +49,7 @@ class OrderCountMetricCollector implements MetricCollectorInterface
             ->where('created_at >= ?', $startDate->format(DateTime::DATETIME_PHP_FORMAT))
             ->where('created_at <= ?', $endDate->format(DateTime::DATETIME_PHP_FORMAT));
 
+        $this->applyScope($select);
         $this->orderQueryFilter->apply($select, $this->getMetricCode());
 
         $orderCount = (int) ($connection->fetchOne($select) ?: 0);
@@ -54,7 +57,8 @@ class OrderCountMetricCollector implements MetricCollectorInterface
         return $this->metricResultFactory->create([
             'metricCode' => $this->getMetricCode(),
             'value' => $orderCount,
-            'formattedValue' => $orderCount . ' orders',
+            'formattedValue' => $orderCount === 1 ? '1 order' : $orderCount . ' orders',
+            'reportTimezone' => $this->scope?->timezone,
             'startDate' => DateTimeImmutable::createFromInterface($startDate),
             'endDate' => DateTimeImmutable::createFromInterface($endDate),
         ]);

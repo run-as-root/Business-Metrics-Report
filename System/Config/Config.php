@@ -25,6 +25,13 @@ class Config
     {
     }
 
+    /** @return string[] */
+    public function getOrderStates(): array
+    {
+        $value = (string) $this->scopeConfig->getValue('run_as_root_business_metrics_report/general/order_states');
+        return array_values(array_filter(array_map('trim', explode(',', $value))));
+    }
+
     public function isDailyEnabled(?int $scopeId = null): bool
     {
         return $this->scopeConfig->isSetFlag(self::XML_PATH_DAILY_ENABLED, ScopeInterface::SCOPE_STORE, $scopeId);

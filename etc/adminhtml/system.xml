@@ -11,6 +11,17 @@
             <resource>RunAsRoot_BusinessMetricsReport::config</resource>
             <group id="general" translate="label" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0">
                 <label>General Settings</label>
+                <field id="report_scope" translate="label comment" type="select" sortOrder="2" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Report Scope</label>
+                    <source_model>RunAsRoot\BusinessMetricsReport\System\Config\Source\ReportScope</source_model>
+                    <comment>Use the selected scope's time zone. Each base currency is reported separately.</comment>
+                </field>
+                <field id="order_states" translate="label comment" type="multiselect" sortOrder="4" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Order States</label>
+                    <source_model>RunAsRoot\BusinessMetricsReport\System\Config\Source\OrderStates</source_model>
+                    <validate>required-entry</validate>
+                    <comment>Historical totals use each order's current state and a positive base grand total.</comment>
+                </field>
                 <field id="daily_enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0">
                     <label>Enable Daily Report</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>

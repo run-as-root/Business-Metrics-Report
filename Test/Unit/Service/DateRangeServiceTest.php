@@ -26,6 +26,37 @@ class DateRangeServiceTest extends TestCase
         $this->sut = new DateRangeService($this->timezone);
     }
 
+    public function testAllPeriodsUseWholeLocalDaysOnBothSidesOfClockChanges(): void
+    {
+        $zone = new \DateTimeZone('Europe/Berlin');
+        foreach (['2026-03-30' => 23, '2026-10-26' => 25] as $day => $hours) {
+            $time = $this->createMock(TimezoneInterface::class);
+            $time->method('date')->willReturn(new \DateTime($day . ' 06:00:00', $zone));
+            $service = new DateRangeService($time);
+            foreach ([$service->getDailySet(), $service->getWeeklySet()] as $index => $set) {
+                foreach (get_object_vars($set) as $range) {
+                    self::assertSame('00:00:00', $range->startDate->setTimezone($zone)->format('H:i:s'));
+                    self::assertSame('23:59:59', $range->endDate->setTimezone($zone)->format('H:i:s'));
+                }
+                $range = $set->currentRange;
+                self::assertSame(
+                    ($hours + $index * 144) * 3600,
+                    $range->endDate->getTimestamp() + 1 - $range->startDate->getTimestamp()
+                );
+            }
+        }
+    }
+
+    public function testWeekAgoExcludesPreviousSundayEvenAfterDaylightSavingStarts(): void
+    {
+        $zone = new \DateTimeZone('Europe/Berlin');
+        $time = $this->createMock(TimezoneInterface::class);
+        $time->method('date')->willReturn(new \DateTime('2026-03-31 06:00:00', $zone));
+        $range = (new DateRangeService($time))->getDailySet()->weekAgoRange;
+        self::assertSame('2026-03-22 23:00:00', $range->startDate->format('Y-m-d H:i:s'));
+        self::assertSame('2026-03-23 22:59:59', $range->endDate->format('Y-m-d H:i:s'));
+    }
+
     public function testGetDailySetReturnsDateRangeSet(): void
     {
         $this->assertInstanceOf(DateRangeSet::class, $this->sut->getDailySet());

@@ -14,126 +14,55 @@ use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 class DateRangeService implements DateRangeServiceInterface
 {
     public function __construct(
-        private readonly TimezoneInterface $timezone
+        private readonly TimezoneInterface $timezone,
+        private readonly ?ReportScopeResolver $scopeResolver = null,
     ) {
     }
 
     public function getDailySet(): DateRangeSet
     {
-        return new DateRangeSet(
-            currentRange: $this->getYesterdayRange(),
-            weekAgoRange: $this->getSameDayLastWeek(),
-            monthAgoRange: $this->getSameDayLastMonth(),
-            yearAgoRange: $this->getSameDayLastYear(),
-        );
+        return $this->forDay($this->storeNow()->modify('-1 day'));
     }
 
     public function getWeeklySet(): DateRangeSet
     {
+        return $this->forWeek($this->storeNow()->modify('-1 week'));
+    }
+
+    public function forDay(DateTimeImmutable $day): DateRangeSet
+    {
         return new DateRangeSet(
-            currentRange: $this->getPreviousWeekRange(),
-            weekAgoRange: $this->getWeekBeforeLast(),
-            monthAgoRange: $this->getSameWeekLastMonth(),
-            yearAgoRange: $this->getSameWeekLastYear(),
+            $this->period($day),
+            $this->period($day->modify('-7 days')),
+            $this->period($day->modify('-28 days')),
+            $this->period($day->modify('-1 year')),
         );
     }
 
-    private function getYesterdayRange(): DateRange
+    public function forWeek(DateTimeImmutable $day): DateRangeSet
     {
-        $now = $this->storeNow();
-
-        return new DateRange(
-            startDate: $this->toUtc($now->modify('-1 day')->setTime(0, 0, 0)),
-            endDate: $this->toUtc($now->modify('-1 day')->setTime(23, 59, 59)),
+        $monday = $day->modify('monday this week');
+        return new DateRangeSet(
+            $this->period($monday, 7),
+            $this->period($monday->modify('-1 week'), 7),
+            $this->period($monday->modify('-4 weeks'), 7),
+            $this->period($monday->modify('-52 weeks'), 7),
         );
     }
 
-    private function getSameDayLastWeek(): DateRange
+    private function period(DateTimeImmutable $day, int $days = 1): DateRange
     {
-        $yesterday = $this->getYesterdayRange();
-
-        return new DateRange(
-            startDate: $yesterday->startDate->modify('-7 days'),
-            endDate: $yesterday->endDate->modify('-7 days'),
-        );
-    }
-
-    private function getSameDayLastMonth(): DateRange
-    {
-        $yesterday = $this->getYesterdayRange();
-
-        // -28 days instead of -1 month so the comparison window is always the same length
-        // regardless of how many days are in the current or prior month.
-        return new DateRange(
-            startDate: $yesterday->startDate->modify('-28 days'),
-            endDate: $yesterday->endDate->modify('-28 days'),
-        );
-    }
-
-    private function getSameDayLastYear(): DateRange
-    {
-        $yesterday = $this->getYesterdayRange();
-
-        return new DateRange(
-            startDate: $yesterday->startDate->modify('-1 year'),
-            endDate: $yesterday->endDate->modify('-1 year'),
-        );
-    }
-
-    private function getPreviousWeekRange(): DateRange
-    {
-        $now = $this->storeNow();
-
-        // ISO weekday: Mon=1 … Sun=7. % 7 maps Sunday (7) to 0, so ?: 7 keeps it as 7,
-        // giving the number of days back to last Sunday for any day of the week.
-        $dayOfWeek = ((int)$now->format('N') % 7) ?: 7;
-
-        $lastSunday = $now->modify('-' . $dayOfWeek . ' days')->setTime(23, 59, 59);
-        $lastMonday = $lastSunday->modify('-6 days')->setTime(0, 0, 0);
-
-        return new DateRange(
-            startDate: $this->toUtc($lastMonday),
-            endDate: $this->toUtc($lastSunday),
-        );
-    }
-
-    private function getWeekBeforeLast(): DateRange
-    {
-        $previousWeek = $this->getPreviousWeekRange();
-
-        return new DateRange(
-            startDate: $previousWeek->startDate->modify('-7 days'),
-            endDate: $previousWeek->endDate->modify('-7 days'),
-        );
-    }
-
-    private function getSameWeekLastMonth(): DateRange
-    {
-        $previousWeek = $this->getPreviousWeekRange();
-
-        return new DateRange(
-            startDate: $previousWeek->startDate->modify('-4 weeks'),
-            endDate: $previousWeek->endDate->modify('-4 weeks'),
-        );
-    }
-
-    private function getSameWeekLastYear(): DateRange
-    {
-        $previousWeek = $this->getPreviousWeekRange();
-
-        return new DateRange(
-            startDate: $previousWeek->startDate->modify('-52 weeks'),
-            endDate: $previousWeek->endDate->modify('-52 weeks'),
-        );
+        // Shift calendar dates locally. A day containing a clock change can span 23 or 25 hours.
+        $utc = new DateTimeZone('UTC');
+        $start = $day->setTime(0, 0)->setTimezone($utc);
+        $next = $day->modify('+' . $days . ' days')->setTime(0, 0)->setTimezone($utc);
+        return new DateRange($start, $next->modify('-1 second'));
     }
 
     private function storeNow(): DateTimeImmutable
     {
-        return DateTimeImmutable::createFromMutable($this->timezone->date());
-    }
-
-    private function toUtc(DateTimeImmutable $storeDate): DateTimeImmutable
-    {
-        return $storeDate->setTimezone(new DateTimeZone('UTC'));
+        $now = DateTimeImmutable::createFromMutable($this->timezone->date());
+        $scope = $this->scopeResolver?->resolve();
+        return $scope ? $now->setTimezone($scope->timezone) : $now;
     }
 }

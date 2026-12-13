@@ -15,6 +15,7 @@ class MetricResult implements MetricResultInterface
         private readonly string $formattedValue,
         private readonly DateTimeImmutable $startDate,
         private readonly DateTimeImmutable $endDate,
+        public readonly ?\DateTimeZone $reportTimezone = null,
     ) {
     }
 
