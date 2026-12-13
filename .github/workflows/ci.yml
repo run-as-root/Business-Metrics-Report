@@ -1,6 +1,7 @@
-name: CI
+name: Check Extension
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
@@ -8,30 +9,34 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   compute_matrix:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.supported-version.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: graycoreio/github-actions-magento2/supported-version@v8.12.1 # x-release-please-version
+      - uses: graycoreio/github-actions-magento2/supported-version@v9.4.1
         id: supported-version
         with:
           kind: currently-supported
+          include_services: true
 
   check-extension:
     needs: compute_matrix
-    uses: graycoreio/github-actions-magento2/.github/workflows/check-extension.yaml@v8.12.1 # x-release-please-version
+    uses: graycoreio/github-actions-magento2/.github/workflows/check-extension.yaml@v9.4.1
     with:
       matrix: ${{ needs.compute_matrix.outputs.matrix }}
+      fail-fast: false
 
   compute_latest_matrix:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.supported-version.outputs.matrix }}
     steps:
-      - uses: graycoreio/github-actions-magento2/supported-version@v8.12.1 # x-release-please-version
+      - uses: graycoreio/github-actions-magento2/supported-version@v9.4.1
         id: supported-version
         with:
           kind: latest
@@ -52,8 +57,8 @@ jobs:
           tools: composer:v${{ matrix.composer }}
           coverage: none
 
-      - uses: graycoreio/github-actions-magento2/cache-magento@v8.12.1 # x-release-please-version
+      - uses: graycoreio/github-actions-magento2/cache-magento@v9.4.1
 
-      - run: composer install
+      - run: composer install --prefer-dist --no-interaction --no-progress
 
-      - run: vendor/bin/phpmd . text phpmd-ruleset.xml
+      - run: vendor/bin/phpmd analyze . --format text --ruleset phpmd-ruleset.xml
